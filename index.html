@@ -2,26 +2,34 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Le Monde Vide - Jeu Nostalgique</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Le Monde Vide - Sur Téléphone</title>
 <style>
-  *{margin:0;padding:0;box-sizing:border-box}
-  body{background:#0a0a12;overflow:hidden;font-family:Georgia,serif;color:#fff;touch-action:none}
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0a0a12;font-family:Georgia,serif;touch-action:none;user-select:none}
   #game{position:fixed;inset:0}
   canvas{display:block;width:100%;height:100%}
-  #hud{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;z-index:10}
-  .pill{background:rgba(0,0,0,.6);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.2);padding:8px 12px;border-radius:999px;font-size:13px}
-  #dialog{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);width:min(92%,480px);background:rgba(10,10,20,.92);border:1px solid #444;border-radius:16px;padding:16px;display:none;z-index:20;line-height:1.6}
+  #hud{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;z-index:10;pointer-events:none}
+  .pill{background:rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.25);padding:9px 13px;border-radius:999px;font-size:13px;color:#fff;backdrop-filter:blur(6px)}
+  #dialog{position:absolute;left:50%;bottom:180px;transform:translateX(-50%);width:92%;max-width:440px;background:rgba(8,8,18,.96);border:1px solid #555;border-radius:18px;padding:16px;z-index:30;display:none;line-height:1.65;font-size:15px;color:#fff;box-shadow:0 10px 40px rgba(0,0,0,.6)}
   #dialog b{color:#ffdf9e}
-  #dialog button{margin-top:10px;width:100%;padding:10px;border-radius:999px;border:1px solid #555;background:#2a2a3d;color:#fff;cursor:pointer}
-  #intro{position:absolute;inset:0;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:30}
-  #intro h1{font-size:28px;letter-spacing:4px;color:#d8c9a3;font-weight:400}
-  #intro p{opacity:.75;margin:14px 0;line-height:1.6;max-width:400px}
-  #intro button{padding:14px 28px;border-radius:999px;border:none;background:#d8c9a3;color:#111;font-weight:bold;font-size:16px;cursor:pointer}
-  #joy{position:absolute;bottom:20px;left:20px;width:110px;height:110px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25);border-radius:50%;display:none;z-index:15}
-  #stick{position:absolute;width:48px;height:48px;background:#d8c9a3;border-radius:50%;left:31px;top:31px}
-  #interact{position:absolute;bottom:30px;right:20px;width:70px;height:70px;border-radius:50%;background:#ffdf9e;color:#111;border:none;font-size:24px;display:none;z-index:15}
-  #mini{position:absolute;top:58px;right:12px;background:rgba(0,0,0,.55);padding:8px 10px;border-radius:12px;font-size:12px;line-height:1.5}
+  #dialog button{margin-top:12px;width:100%;padding:13px;border-radius:999px;border:none;background:#ffdf9e;color:#111;font-weight:bold;font-size:15px}
+  #intro{position:absolute;inset:0;background:#0a0a12;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;z-index:50}
+  #intro h1{font-size:30px;letter-spacing:4px;color:#d8c9a3;font-weight:400}
+  #intro p{color:#ccc;margin:16px 0;line-height:1.7;font-size:15px}
+  #intro button{padding:16px 32px;border-radius:999px;border:none;background:#ffdf9e;color:#111;font-weight:bold;font-size:17px;margin-top:8px}
+  #intro small{color:#888;margin-top:16px;line-height:1.5}
+
+  /* CONTROLES TEL */
+  #joyZone{position:absolute;bottom:26px;left:18px;width:140px;height:140px;z-index:20}
+  #joyBase{width:140px;height:140px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.3);border-radius:50%;position:relative}
+  #joyStick{position:absolute;width:58px;height:58px;background:#ffdf9e;border-radius:50%;left:41px;top:41px;box-shadow:0 4px 15px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;font-size:22px}
+  #joyLabel{position:absolute;bottom:-22px;left:0;right:0;text-align:center;font-size:11px;color:#aaa;letter-spacing:1px}
+  #btnAction{position:absolute;bottom:40px;right:20px;width:82px;height:82px;border-radius:50%;background:#ffdf9e;border:3px solid #fff;color:#111;font-size:28px;z-index:20;box-shadow:0 6px 20px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center}
+  #btnAction:active{transform:scale(.92);background:#fff}
+  #hint{position:absolute;bottom:190px;left:50%;transform:translateX(-50%);background:#ffdf9e;color:#111;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:bold;z-index:15;display:none;animation:pulse 1s infinite}
+  @keyframes pulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.05)}}
+  #miniMap{position:absolute;top:52px;right:10px;width:78px;height:78px;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.3);border-radius:12px;z-index:10;overflow:hidden}
 </style>
 </head>
 <body>
@@ -29,71 +37,40 @@
   <canvas id="cv"></canvas>
   <div id="hud">
     <div class="pill">🌧️ LE MONDE VIDE</div>
-    <div class="pill" id="souvenir">✦ Souvenirs : 0 / 5</div>
+    <div class="pill" id="score">✦ 0 / 6</div>
   </div>
-  <div id="mini">🗺️ Explore partout<br>ZQSD / Flèches pour marcher<br>Espace = parler / ramasser</div>
+  <canvas id="miniMap" width="78" height="78"></canvas>
+  <div id="hint">👆 APPUIE SUR 💬 !</div>
   <div id="dialog"><div id="dtext"></div><button onclick="closeDialog()">Continuer →</button></div>
-  <div id="joy"><div id="stick"></div></div>
-  <button id="interact" onclick="tryInteract()">💬</button>
+
+  <div id="joyZone">
+    <div id="joyBase"><div id="joyStick">🧍</div></div>
+    <div id="joyLabel">◀ MARCHER ▶</div>
+  </div>
+  <div id="btnAction" onclick="tryInteract()">💬</div>
+
   <div id="intro">
+    <div style="font-size:56px">🌧️🧍</div>
     <h1>LE MONDE VIDE</h1>
-    <p>Un petit bonhomme. Un monde trop grand.<br>Une maison vide. 5 souvenirs à retrouver.<br><br>Il pleut. Comme avant.<br>Marche. Souviens-toi. Avance.</p>
-    <button onclick="startGame()">▶ COMMENCER À MARCHER</button>
-    <p style="font-size:12px;margin-top:14px">Sur PC : ZQSD ou Flèches + Espace<br>Sur téléphone : Joystick + bouton 💬</p>
+    <p>Un petit bonhomme.<br>Un monde trop grand.<br>6 souvenirs à retrouver.<br><br><b>👈 Joystick à gauche</b> pour marcher<br><b>💬 Bouton à droite</b> pour parler</p>
+    <button onclick="startGame()">▶ JOUER</button>
+    <small>Mets ton téléphone en mode paysage<br>pour mieux voir le monde ↻</small>
   </div>
 </div>
 
 <script>
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const mini=document.getElementById('miniMap'), mctx=mini.getContext('2d');
 let W,H; function resize(){W=cv.width=innerWidth; H=cv.height=innerHeight} addEventListener('resize',resize); resize();
 
-// MONDE OUVERT : 2400 x 1800
-const WORLD={w:2400,h:1800};
-let player={x:1200,y:900,speed:3.2,dir:'down',frame:0,moving:false};
+const WORLD={w:3000,h:2200};
+let player={x:1500,y:1100,speed:4.5,dir:'down',frame:0,moving:false, leg:0};
 let cam={x:0,y:0};
-let keys={}; let souvenirs=0; let found={};
-let dialogOpen=false;
+let dialogOpen=false, souvenirs=0, found={};
+let joyDX=0, joyDY=0, joyActive=false;
 
 const spots=[
-  {x:400,y:350,type:'maison',title:'LA MAISON',text:'<b>La maison de ton enfance.</b><br><br>Elle est vide. Les volets claquent.<br>Tu entends presque une voix :<br><i>"Rentre, il pleut..."</i><br><br>Tu as trouvé <b>✦ LA CLÉ</b>.'},
-  {x:1900,y:400,type:'arbre',title:'LE GRAND ARBRE',text:'<b>Le grand arbre.</b><br><br>Tu avais gravé vos initiales ici.<br>La pluie les a effacées.<br>Mais toi, tu t’en souviens.<br><br>Tu as trouvé <b>✦ LA PHOTO FLOUE</b>.'},
-  {x:500,y:1400,type:'banc',title:'LE BANC',text:'<b>Le banc du parc.</b><br><br>C’est ici que tu attendais quelqu’un.<br>Quelqu’un qui n’est jamais venu ce jour-là.<br><br>Tu as trouvé <b>✦ LA LETTRE NON ENVOYÉE</b>.'},
-  {x:1800,y:1400,type:'lac',title:'LE LAC',text:'<b>Le lac.</b><br><br>Vous jetiez des cailloux.<br>Qui allait le plus loin ?<br>Toi, tu trichais un peu.<br><br>Tu as trouvé <b>✦ LE CAILLOU</b>.'},
-  {x:1200,y:300,type:'etoile',title:'LE TOIT DU MONDE',text:'<b>Le point le plus haut.</b><br><br>De là-haut, tout paraît petit.<br>Même la tristesse.<br><br>Tu as trouvé <b>✦ LA DERNIÈRE CHANSON</b>.<br><br><i>Tu as tout retrouvé. Tu peux rentrer.</i>'},
-];
-
-// Décors
-let trees=[], rocks=[], flowers=[], rains=[];
-for(let i=0;i<120;i++) trees.push({x:Math.random()*WORLD.w,y:Math.random()*WORLD.h,s:0.8+Math.random()*0.7});
-for(let i=0;i<60;i++) rocks.push({x:Math.random()*WORLD.w,y:Math.random()*WORLD.h});
-for(let i=0;i<200;i++) flowers.push({x:Math.random()*WORLD.w,y:Math.random()*WORLD.h,c:['#ff8fa3','#ffd166','#a8e6cf','#b8a9ff'][Math.floor(Math.random()*4)]});
-for(let i=0;i<120;i++) rains.push({x:Math.random()*W, y:Math.random()*H, l:12+Math.random()*18, s:6+Math.random()*5});
-
-function startGame(){ document.getElementById('intro').style.display='none'; if('ontouchstart' in window){ document.getElementById('joy').style.display='block'; document.getElementById('interact').style.display='block'; document.getElementById('mini').style.display='none'; } showDialog('<b>Bienvenue dans le monde vide.</b><br><br>Marche partout. Le monde est grand, comme ton souvenir.<br><br>Va vers les <b>points lumineux ✨</b> pour retrouver tes souvenirs.'); }
-
-function showDialog(t){ dialogOpen=true; document.getElementById('dtext').innerHTML=t; document.getElementById('dialog').style.display='block'; }
-function closeDialog(){ dialogOpen=false; document.getElementById('dialog').style.display='none'; }
-
-function nearestSpot(){
-  let best=null, bd=80;
-  for(let s of spots){ let d=Math.hypot(player.x-s.x, player.y-s.y); if(d<bd){bd=d; best=s;} }
-  return best;
-}
-function tryInteract(){
-  let s=nearestSpot(); if(!s) return;
-  if(found[s.title]){ showDialog(`<b>${s.title}</b><br><br>Tu es déjà venu ici.<br><i>Mais c’est beau de revenir.</i>`); return; }
-  found[s.title]=true; souvenirs++; document.getElementById('souvenir').textContent=`✦ Souvenirs : ${souvenirs} / 5`;
-  showDialog(s.text);
-  if(souvenirs===5){ setTimeout(()=>showDialog('<b>🌅 FIN</b><br><br>Tu as retrouvé tous tes souvenirs.<br>Tu n’as pas oublié. Tu as juste appris à marcher avec.<br><br>Merci d’avoir marché.'),800); }
-}
-
-addEventListener('keydown',e=>{ keys[e.key.toLowerCase()]=true; if(e.key===' '||e.key==='Enter'){ e.preventDefault(); tryInteract(); } if(e.key==='Escape') closeDialog(); });
-addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-
-// Joystick téléphone
-let joyActive=false, joyDX=0, joyDY=0;
-const joy=document.getElementById('joy'), stick=document.getElementById('stick');
-joy.addEventListener('touchstart',e=>{joyActive=true; moveStick(e)}, {passive:false});
-joy.addEventListener('touchmove',e=>{e.preventDefault(); moveStick(e)}, {passive:false});
-joy.addEventListener('touchend',()=>{joyActive=false; joyDX=0; joyDY=0; stick.style.left='31px'; stick.style.top='31px'});
-function moveStick(e){ let r=joy.getBoundingClientRect(); let t=e.touches[0]; let dx=t.clientX-(r.left+55), dy=t.clientY-(r
+  {x:400,y:400,title:'LA MAISON',emoji:'🏠',text:'<b>🏠 LA MAISON</b><br><br>Elle est vide. Les volets claquent.<br>Tu entends presque : <i>"Rentre, il pleut..."</i><br><br>Tu trouves <b>✦ LA CLÉ</b>.'},
+  {x:2600,y:400,title:'LE GRAND ARBRE',emoji:'🌳',text:'<b>🌳 LE GRAND ARBRE</b><br><br>Vous aviez gravé vos initiales.<br>La pluie les a effacées.<br>Toi, tu t’en souviens.<br><br>Tu trouves <b>✦ LA PHOTO</b>.'},
+  {x:450,y:1800,title:'LE BANC',emoji:'🪑',text:'<b>🪑 LE BANC</b><br><br>C’est ici que tu attendais quelqu’un.<br>Quelqu’un qui n’est jamais venu.<br><br>Tu trouves <b>✦ LA LETTRE</b>.'},
+  {x:2550,y:1800,title:'LE LAC',emoji:'💧',text:'<b>💧 LE LAC</b><br><br>Vous jetiez des cailloux.<br>Qui
