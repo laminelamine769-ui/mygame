@@ -1,1 +1,153 @@
-zjekbrud
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Monde Stickers</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#111;overflow:hidden;font-family:Arial;color:#fff}
+  canvas{display:block}
+  #hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;z-index:10}
+  .pill{background:rgba(0,0,0,.7);padding:10px 14px;border-radius:20px;font-size:14px}
+  #bar{position:fixed;top:52px;left:10px;right:10px;height:10px;background:#333;border-radius:10px;overflow:hidden;z-index:10}
+  #fill{height:100%;background:#ffdf9e;width:0%}
+  #dialog{position:fixed;left:50%;bottom:185px;transform:translateX(-50%);width:92%;max-width:400px;background:#111;border:2px solid #ffdf9e;border-radius:15px;padding:15px;display:none;z-index:30;line-height:1.6;text-align:center}
+  #dialog button{margin-top:10px;width:100%;padding:12px;background:#ffdf9e;border:none;border-radius:20px;font-weight:bold;font-size:15px}
+  #intro{position:fixed;inset:0;background:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:50}
+  #intro button{padding:16px 32px;background:#ffdf9e;border:none;border-radius:30px;font-weight:bold;font-size:18px;margin-top:15px}
+  #joy{position:fixed;bottom:25px;left:18px;width:135px;height:135px;background:rgba(255,255,255,.12);border:2px solid #fff;border-radius:50%;z-index:20}
+  #stick{position:absolute;width:58px;height:58px;background:#ffdf9e;border-radius:50%;left:38px;top:38px;display:flex;align-items:center;justify-content:center;font-size:26px}
+  #btn{position:fixed;bottom:35px;right:18px;width:80px;height:80px;border-radius:50%;background:#ffdf9e;border:3px solid #fff;font-size:32px;z-index:20}
+  #stickersBar{position:fixed;bottom:175px;left:10px;right:10px;background:rgba(0,0,0,.6);border-radius:15px;padding:8px;text-align:center;font-size:22px;z-index:10;min-height:38px}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud"><div class="pill">🧍 MONDE STICKERS</div><div class="pill" id="score">⭐ 0 / 15</div></div>
+<div id="bar"><div id="fill"></div></div>
+<div id="stickersBar">🎒 Tes stickers : <span id="bag">— vide —</span></div>
+<div id="dialog"><div id="dtext"></div><button onclick="closeDialog()">OK 😊</button></div>
+<div id="joy"><div id="stick">🧍</div></div>
+<button id="btn" onclick="tryTake()">✋</button>
+
+<div id="intro">
+  <div style="font-size:60px">🧍‍♂️✨🌍</div>
+  <h1>MONDE STICKERS</h1>
+  <p style="margin:15px;color:#ccc;line-height:1.6">Marche avec le rond à gauche<br>Ramasse les stickers avec ✋<br><br>🍕 🐶 🐱 🌸 🎮 🍩 🧸<br>🚀 ⚽ 🎸 🍔 🦋 🌈 👾</p>
+  <button onclick="startGame()">▶ JOUER</button>
+</div>
+
+<script>
+var cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+var W,H; function resize(){W=cv.width=window.innerWidth; H=cv.height=window.innerHeight} window.addEventListener('resize',resize); resize();
+var WORLD={w:2200,h:1600};
+var player={x:1100,y:800,speed:4.5,leg:0,moving:false};
+var cam={x:0,y:0}, dialogOpen=false, got=0, bag=[];
+var joyDX=0, joyDY=0;
+
+// PLEIN DE STICKERS DANS LE MONDE
+var stickers=[
+  {x:300,y:300,e:'🍕',name:'Pizza'},
+  {x:700,y:400,e:'🐶',name:'Chien'},
+  {x:1100,y:300,e:'🐱',name:'Chat'},
+  {x:1600,y:350,e:'🌸',name:'Fleur'},
+  {x:1900,y:600,e:'🎮',name:'Manette'},
+  {x:400,y:800,e:'🍩',name:'Donut'},
+  {x:800,y:900,e:'🧸',name:'Nounours'},
+  {x:1300,y:800,e:'🚀',name:'Fusée'},
+  {x:1800,y:900,e:'⚽',name:'Ballon'},
+  {x:350,y:1250,e:'🎸',name:'Guitare'},
+  {x:750,y:1300,e:'🍔',name:'Burger'},
+  {x:1200,y:1250,e:'🦋',name:'Papillon'},
+  {x:1700,y:1300,e:'🌈',name:'Arc-en-ciel'},
+  {x:2000,y:1250,e:'👾',name:'Alien'},
+  {x:1100,y:600,e:'⭐',name:'Étoile Magique'}
+];
+var decos=[];
+var allEmojis=['🌳','🌲','🌷','🌻','🍄','🪨','🌼','🍀','🦋','🐞','🍓','🍦','🎈','🧁','🎁'];
+for(var i=0;i<100;i++){ decos.push({x:Math.random()*WORLD.w,y:Math.random()*WORLD.h,e:allEmojis[i%allEmojis.length]}); }
+
+function startGame(){document.getElementById('intro').style.display='none'; showDialog('<b>Bienvenue ! 🥳</b><br><br>Bouge le <b>rond jaune</b> pour marcher.<br>Quand tu es sur un sticker, appuie sur <b>✋</b> pour le prendre !<br><br>Il y a <b>15 stickers</b> à trouver !');}
+function showDialog(t){dialogOpen=true; document.getElementById('dtext').innerHTML=t; document.getElementById('dialog').style.display='block';}
+function closeDialog(){dialogOpen=false; document.getElementById('dialog').style.display='none';}
+function nearest(){var best=null,bd=90; for(var i=0;i<stickers.length;i++){var s=stickers[i]; if(s.taken) continue; var d=Math.sqrt((player.x-s.x)*(player.x-s.x)+(player.y-s.y)*(player.y-s.y)); if(d<bd){bd=d;best=s}} return best;}
+function tryTake(){
+  var s=nearest(); if(!s) return;
+  if(navigator.vibrate) navigator.vibrate(80);
+  s.taken=true; got++; bag.push(s.e);
+  document.getElementById('score').innerHTML='⭐ '+got+' / 15';
+  document.getElementById('bag').innerHTML=bag.join(' ');
+  document.getElementById('fill').style.width=(got/15*100)+'%';
+  showDialog('<div style="font-size:50px">'+s.e+'</div><b>Tu as eu : '+s.name+' !</b><br>Il t’en reste '+(15-got)+'... Continue ! 🥳');
+  if(got===15) setTimeout(function(){showDialog('<div style="font-size:50px">🏆🎉🌈</div><b>BRAVO ! TU AS TOUT EU !</b><br><br>Tes stickers :<br><div style="font-size:28px">'+bag.join(' ')+'</div><br>Tu es le roi des stickers ! 👑');},600);
+}
+var joy=document.getElementById('joy'), stick=document.getElementById('stick');
+function handleJoy(e){e.preventDefault(); var t=e.touches[0]; var r=joy.getBoundingClientRect(); var cx=r.left+r.width/2, cy=r.top+r.height/2; var dx=t.clientX-cx, dy=t.clientY-cy; var len=Math.sqrt(dx*dx+dy*dy); var max=42; if(len>max){dx=dx/len*max; dy=dy/len*max} stick.style.left=(38+dx)+'px'; stick.style.top=(38+dy)+'px'; joyDX=dx/max; joyDY=dy/max;}
+joy.addEventListener('touchstart',handleJoy,{passive:false});
+joy.addEventListener('touchmove',handleJoy,{passive:false});
+joy.addEventListener('touchend',function(){joyDX=0;joyDY=0; stick.style.left='38px'; stick.style.top='38px';});
+
+function update(){
+  if(dialogOpen) return;
+  var dx=joyDX, dy=joyDY;
+  var len=Math.sqrt(dx*dx+dy*dy);
+  player.moving=len>0.15;
+  if(player.moving){dx/=len; dy/=len; player.x+=dx*player.speed; player.y+=dy*player.speed; player.leg+=0.4;}
+  player.x=Math.max(30,Math.min(WORLD.w-30,player.x)); player.y=Math.max(30,Math.min(WORLD.h-30,player.y));
+  cam.x=Math.max(0,Math.min(WORLD.w-W,player.x-W/2)); cam.y=Math.max(0,Math.min(WORLD.h-H,player.y-H/2));
+}
+function draw(){
+  ctx.fillStyle='#2b2b3a'; ctx.fillRect(0,0,W,H);
+  ctx.save(); ctx.translate(-cam.x,-cam.y);
+  ctx.fillStyle='#3a3a4a'; ctx.fillRect(0,0,WORLD.w,WORLD.h);
+  // chemin
+  ctx.fillStyle='#d8c9a3'; ctx.fillRect(0,780,WORLD.w,60); ctx.fillRect(1080,0,60,WORLD.h);
+  // déco stickers fixes
+  ctx.font='28px Arial'; ctx.textAlign='center';
+  for(var i=0;i<decos.length;i++){ctx.fillText(decos[i].e,decos[i].x,decos[i].y);}
+  // stickers à ramasser - ils bougent !
+  for(var i=0;i<stickers.length;i++){
+    var s=stickers[i]; if(s.taken) continue;
+    var bounce=Math.sin(Date.now()/250+i)*8;
+    ctx.font='42px Arial'; ctx.fillText(s.e,s.x,s.y+bounce);
+    ctx.font='bold 13px Arial'; ctx.fillStyle='#fff'; ctx.fillText(s.name,s.x,s.y+28+bounce);
+    // cercle brillant
+    ctx.strokeStyle='rgba(255,223,158,.7)'; ctx.beginPath(); ctx.arc(s.x,s.y+bounce,32,0,7); ctx.stroke();
+  }
+  // BONHOMME QUI MARCHE VRAIMENT - jambes + bras
+  var px=player.x, py=player.y;
+  var swing=player.moving?Math.sin(player.leg)*7:0;
+  var bob=player.moving?Math.abs(Math.sin(player.leg))*2.5:0;
+  ctx.fillStyle='rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(px,py+24,20,6,0,0,7); ctx.fill();
+  // jambes
+  ctx.strokeStyle='#111'; ctx.lineWidth=7; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(px-6,py+10); ctx.lineTo(px-6+swing,py+24); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(px+6,py+10); ctx.lineTo(px+6-swing,py+24); ctx.stroke();
+  // bras
+  ctx.strokeStyle='#ffdf9e'; ctx.lineWidth=6;
+  ctx.beginPath(); ctx.moveTo(px-14,py-2); ctx.lineTo(px-16-swing,py+12); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(px+14,py-2); ctx.lineTo(px+16+swing,py+12); ctx.stroke();
+  // corps
+  ctx.fillStyle='#4a90ff'; ctx.fillRect(px-15,py-12-bob,30,24);
+  // tête
+  ctx.fillStyle='#ffdbb0'; ctx.beginPath(); ctx.arc(px,py-26-bob,13,0,7); ctx.fill();
+  // cheveux + casquette
+  ctx.fillStyle='#111'; ctx.fillRect(px-13,py-38-bob,26,7);
+  ctx.fillStyle='#ff4757'; ctx.fillRect(px-14,py-39-bob,28,5);
+  // yeux
+  ctx.fillStyle='#111'; ctx.fillRect(px-5,py-27-bob,3,3); ctx.fillRect(px+2,py-27-bob,3,3);
+  // sourire
+  ctx.strokeStyle='#111'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(px,py-23-bob,4,0.2,2.9); ctx.stroke();
+  // sac à dos
+  ctx.fillStyle='#ff4757'; ctx.fillRect(px+12,py-6-bob,10,14);
+  // si proche d'un sticker
+  var near=nearest(); if(near){ctx.font='bold 15px Arial'; ctx.fillStyle='#ffdf9e'; ctx.fillText('👆 APPUIE SUR ✋ !',px,py-55);}
+  ctx.restore();
+  // pluie de stickers en haut
+  ctx.font='18px Arial'; ctx.fillText('🍕 🐶 🌸 🎮 🍩 🧸 🚀 ⚽ 🎸 🍔 🦋 🌈 👾 ⭐',10,22);
+}
+function loop(){update(); draw(); requestAnimationFrame(loop);} loop();
+</script>
+</body>
+</html>
