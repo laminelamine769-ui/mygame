@@ -2,129 +2,98 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>La Dernière Maison</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Le Monde Vide - Jeu Nostalgique</title>
 <style>
-  *{margin:0;padding:0;box-sizing:border-box;font-family:Georgia,serif}
-  body{background:#0e0e16;color:#e8e0d0;height:100vh;overflow:hidden;display:flex;justify-content:center;align-items:center}
-  #game{width:100%;max-width:520px;height:100vh;max-height:760px;background:linear-gradient(180deg,#1a1a2b,#11111c);border:1px solid #333;padding:20px;display:flex;flex-direction:column;position:relative;overflow:hidden}
-  #game::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 20%,rgba(255,220,150,.08),transparent 60%);pointer-events:none}
-  h1{font-size:20px;letter-spacing:3px;text-align:center;color:#d8c9a3;font-weight:400}
-  .sub{text-align:center;font-size:12px;opacity:.6;margin:4px 0 16px;letter-spacing:1px}
-  #scene{flex:1;background:#00000055;border:1px solid #2a2a3a;border-radius:14px;padding:18px;overflow-y:auto;line-height:1.7;font-size:16px;white-space:pre-line}
-  #scene b{color:#ffdf9e}
-  #choices{margin-top:14px;display:flex;flex-direction:column;gap:8px}
-  button{background:#2a2a3d;color:#eee;border:1px solid #444;border-radius:999px;padding:12px;cursor:pointer;font-size:15px;transition:.2s;text-align:left}
-  button:hover{background:#3a3a55;transform:translateY(-1px)}
-  #stats{display:flex;justify-content:space-between;font-size:12px;opacity:.7;margin:12px 0 0;letter-spacing:1px}
-  #rain{position:absolute;inset:0;pointer-events:none;opacity:.25}
-  .memory{color:#ffdf9e}
-  .sad{color:#a8b0d8}
-  #progress{height:3px;background:#222;margin-top:10px;border-radius:10px;overflow:hidden}
-  #bar{height:100%;background:#d8c9a3;width:0%;transition:.6s}
-  .center{text-align:center}
-  .small{font-size:13px;opacity:.7}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#0a0a12;overflow:hidden;font-family:Georgia,serif;color:#fff;touch-action:none}
+  #game{position:fixed;inset:0}
+  canvas{display:block;width:100%;height:100%}
+  #hud{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;z-index:10}
+  .pill{background:rgba(0,0,0,.6);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.2);padding:8px 12px;border-radius:999px;font-size:13px}
+  #dialog{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);width:min(92%,480px);background:rgba(10,10,20,.92);border:1px solid #444;border-radius:16px;padding:16px;display:none;z-index:20;line-height:1.6}
+  #dialog b{color:#ffdf9e}
+  #dialog button{margin-top:10px;width:100%;padding:10px;border-radius:999px;border:1px solid #555;background:#2a2a3d;color:#fff;cursor:pointer}
+  #intro{position:absolute;inset:0;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:30}
+  #intro h1{font-size:28px;letter-spacing:4px;color:#d8c9a3;font-weight:400}
+  #intro p{opacity:.75;margin:14px 0;line-height:1.6;max-width:400px}
+  #intro button{padding:14px 28px;border-radius:999px;border:none;background:#d8c9a3;color:#111;font-weight:bold;font-size:16px;cursor:pointer}
+  #joy{position:absolute;bottom:20px;left:20px;width:110px;height:110px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25);border-radius:50%;display:none;z-index:15}
+  #stick{position:absolute;width:48px;height:48px;background:#d8c9a3;border-radius:50%;left:31px;top:31px}
+  #interact{position:absolute;bottom:30px;right:20px;width:70px;height:70px;border-radius:50%;background:#ffdf9e;color:#111;border:none;font-size:24px;display:none;z-index:15}
+  #mini{position:absolute;top:58px;right:12px;background:rgba(0,0,0,.55);padding:8px 10px;border-radius:12px;font-size:12px;line-height:1.5}
 </style>
 </head>
 <body>
 <div id="game">
-  <canvas id="rain"></canvas>
-  <h1>LA DERNIÈRE MAISON</h1>
-  <p class="sub">un jeu nostalgique • 5 minutes • écoute avec de la musique triste</p>
-  <div id="scene"></div>
-  <div id="choices"></div>
-  <div id="progress"><div id="bar"></div></div>
-  <div id="stats"><span id="souvenirs">SOUVENIRS : 0 / 5</span><span id="coeur">❤️‍🩹 CŒUR : intact</span></div>
+  <canvas id="cv"></canvas>
+  <div id="hud">
+    <div class="pill">🌧️ LE MONDE VIDE</div>
+    <div class="pill" id="souvenir">✦ Souvenirs : 0 / 5</div>
+  </div>
+  <div id="mini">🗺️ Explore partout<br>ZQSD / Flèches pour marcher<br>Espace = parler / ramasser</div>
+  <div id="dialog"><div id="dtext"></div><button onclick="closeDialog()">Continuer →</button></div>
+  <div id="joy"><div id="stick"></div></div>
+  <button id="interact" onclick="tryInteract()">💬</button>
+  <div id="intro">
+    <h1>LE MONDE VIDE</h1>
+    <p>Un petit bonhomme. Un monde trop grand.<br>Une maison vide. 5 souvenirs à retrouver.<br><br>Il pleut. Comme avant.<br>Marche. Souviens-toi. Avance.</p>
+    <button onclick="startGame()">▶ COMMENCER À MARCHER</button>
+    <p style="font-size:12px;margin-top:14px">Sur PC : ZQSD ou Flèches + Espace<br>Sur téléphone : Joystick + bouton 💬</p>
+  </div>
 </div>
 
 <script>
-const scene = document.getElementById('scene');
-const choicesBox = document.getElementById('choices');
-const bar = document.getElementById('bar');
-const souvenirsEl = document.getElementById('souvenirs');
-const coeurEl = document.getElementById('coeur');
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+let W,H; function resize(){W=cv.width=innerWidth; H=cv.height=innerHeight} addEventListener('resize',resize); resize();
 
-let souvenirs = 0;
-let etape = 0;
-let coeur = 100;
+// MONDE OUVERT : 2400 x 1800
+const WORLD={w:2400,h:1800};
+let player={x:1200,y:900,speed:3.2,dir:'down',frame:0,moving:false};
+let cam={x:0,y:0};
+let keys={}; let souvenirs=0; let found={};
+let dialogOpen=false;
 
-// Pluie nostalgique
-const canvas = document.getElementById('rain');
-const ctx = canvas.getContext('2d');
-let W,H, drops=[];
-function resize(){ W=canvas.width=canvas.offsetWidth; H=canvas.height=canvas.offsetHeight; drops=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*H,l:10+Math.random()*20,s:1+Math.random()*2}))}
-window.addEventListener('resize',resize); resize();
-function drawRain(){ ctx.clearRect(0,0,W,H); ctx.strokeStyle='rgba(180,190,255,.5)'; ctx.lineWidth=1; drops.forEach(d=>{ ctx.beginPath(); ctx.moveTo(d.x,d.y); ctx.lineTo(d.x-2,d.y+d.l); ctx.stroke(); d.y+=d.s*3; if(d.y>H){d.y=-20; d.x=Math.random()*W} }); requestAnimationFrame(drawRain)} drawRain();
+const spots=[
+  {x:400,y:350,type:'maison',title:'LA MAISON',text:'<b>La maison de ton enfance.</b><br><br>Elle est vide. Les volets claquent.<br>Tu entends presque une voix :<br><i>"Rentre, il pleut..."</i><br><br>Tu as trouvé <b>✦ LA CLÉ</b>.'},
+  {x:1900,y:400,type:'arbre',title:'LE GRAND ARBRE',text:'<b>Le grand arbre.</b><br><br>Tu avais gravé vos initiales ici.<br>La pluie les a effacées.<br>Mais toi, tu t’en souviens.<br><br>Tu as trouvé <b>✦ LA PHOTO FLOUE</b>.'},
+  {x:500,y:1400,type:'banc',title:'LE BANC',text:'<b>Le banc du parc.</b><br><br>C’est ici que tu attendais quelqu’un.<br>Quelqu’un qui n’est jamais venu ce jour-là.<br><br>Tu as trouvé <b>✦ LA LETTRE NON ENVOYÉE</b>.'},
+  {x:1800,y:1400,type:'lac',title:'LE LAC',text:'<b>Le lac.</b><br><br>Vous jetiez des cailloux.<br>Qui allait le plus loin ?<br>Toi, tu trichais un peu.<br><br>Tu as trouvé <b>✦ LE CAILLOU</b>.'},
+  {x:1200,y:300,type:'etoile',title:'LE TOIT DU MONDE',text:'<b>Le point le plus haut.</b><br><br>De là-haut, tout paraît petit.<br>Même la tristesse.<br><br>Tu as trouvé <b>✦ LA DERNIÈRE CHANSON</b>.<br><br><i>Tu as tout retrouvé. Tu peux rentrer.</i>'},
+];
 
-function show(text, choices){
-  scene.innerHTML = text;
-  choicesBox.innerHTML = '';
-  choices.forEach(c=>{
-    const b=document.createElement('button');
-    b.textContent=c.label;
-    b.onclick=()=>{ c.action && c.action(); };
-    choicesBox.appendChild(b);
-  });
-  scene.scrollTop=0;
-}
+// Décors
+let trees=[], rocks=[], flowers=[], rains=[];
+for(let i=0;i<120;i++) trees.push({x:Math.random()*WORLD.w,y:Math.random()*WORLD.h,s:0.8+Math.random()*0.7});
+for(let i=0;i<60;i++) rocks.push({x:Math.random()*WORLD.w,y:Math.random()*WORLD.h});
+for(let i=0;i<200;i++) flowers.push({x:Math.random()*WORLD.w,y:Math.random()*WORLD.h,c:['#ff8fa3','#ffd166','#a8e6cf','#b8a9ff'][Math.floor(Math.random()*4)]});
+for(let i=0;i<120;i++) rains.push({x:Math.random()*W, y:Math.random()*H, l:12+Math.random()*18, s:6+Math.random()*5});
 
-function update(){
-  souvenirsEl.textContent = `SOUVENIRS : ${souvenirs} / 5`;
-  bar.style.width = (etape*20)+'%';
-  coeurEl.textContent = coeur>70 ? '❤️‍🩹 CŒUR : intact' : coeur>40 ? '💔 CŒUR : fissuré' : '💔 CŒUR : lourd...';
-}
+function startGame(){ document.getElementById('intro').style.display='none'; if('ontouchstart' in window){ document.getElementById('joy').style.display='block'; document.getElementById('interact').style.display='block'; document.getElementById('mini').style.display='none'; } showDialog('<b>Bienvenue dans le monde vide.</b><br><br>Marche partout. Le monde est grand, comme ton souvenir.<br><br>Va vers les <b>points lumineux ✨</b> pour retrouver tes souvenirs.'); }
 
-function souvenir(titre, texte){
-  souvenirs++; etape++; update();
-  show(`✦ <b>${titre}</b>\n\n${texte}\n\n<i class="sad">Tu le gardes dans ta poche. Il pèse un peu, mais il te réchauffe.</i>`,[
-    {label:'→ Continuer à marcher dans la maison', action:next}
-  ]);
-}
+function showDialog(t){ dialogOpen=true; document.getElementById('dtext').innerHTML=t; document.getElementById('dialog').style.display='block'; }
+function closeDialog(){ dialogOpen=false; document.getElementById('dialog').style.display='none'; }
 
-function next(){
-  etape++; update();
-  if(etape===1) show(`Il pleut dehors. Comme ce jour-là.\n\nTu es revenu dans la maison de ton enfance.\nElle est vide. Les meubles sont partis.\nIl ne reste que l'odeur du bois, et ton écho.\n\n<b>Dans le salon, il y a une boîte en carton.</b>`,[
-    {label:'📦 Ouvrir la boîte', action:()=>souvenir('LA PHOTO', "Une photo floue.\nToi, petit, avec quelqu'un que tu aimais beaucoup.\nVous riez. Tu ne te souviens plus de la blague.\nMais tu te souviens du rire.")},
-    {label:'🚪 Ne pas ouvrir. Partir.', action:()=>{coeur-=20; update(); show(`Tu as essayé de ne pas regarder.\nMais ton cœur a quand même regardé.\n\n<i class="sad">Parfois, fuir fait plus mal que se souvenir.</i>`,[{label:'→ Revenir sur tes pas', action:next2}])}}
-  ]);
-  else if(etape===2) next2();
-  else if(etape===3) next3();
-  else if(etape===4) next4();
-  else if(etape===5) fin();
+function nearestSpot(){
+  let best=null, bd=80;
+  for(let s of spots){ let d=Math.hypot(player.x-s.x, player.y-s.y); if(d<bd){bd=d; best=s;} }
+  return best;
 }
-function next2(){
-  show(`<b>La cuisine.</b>\n\nLe carrelage est froid.\nTu entends presque une voix te dire :\n<i>"Tu as mangé ?"</i>\n\nSur la table, il reste <b>une tasse ébréchée.</b>`,[
-    {label:'☕ Prendre la tasse dans tes mains', action:()=>souvenir('LA TASSE', "Elle est encore chaude dans ton souvenir.\nTu buvais du lait, ou du thé.\nOn te parlait doucement pour que tu t'endormes.\nAujourd'hui, le silence est trop grand.")},
-    {label:'💧 Laisser la tasse là', action:()=>{coeur-=15; update(); show(`Tu laisses la tasse.\nElle reste là, seule.\nComme toi.`,[{label:'→ Aller dans la chambre', action:next3}])}}
-  ]);
-}
-function next3(){
-  show(`<b>Ta chambre d'enfant.</b>\n\nLes murs sont toujours bleus.\nIl y a encore une marque au crayon :\n<i>ta taille, quand tu avais 8 ans.</i>\n\nSous le lit, <b>un vieux doudou.</b>`,[
-    {label:'🧸 Le serrer une dernière fois', action:()=>souvenir('LE DOUDOU', "Il sent encore un peu la lessive de l'époque.\nTu lui racontais tout. Tes peurs, tes secrets.\nLui, il ne jugeait jamais.\nIl t'a attendu toutes ces années.")},
-    {label:'😶 Faire comme si tu ne l’avais pas vu', action:()=>{coeur-=15; update(); show(`Tu détournes les yeux.\nMais tu sens quand même son regard.\n\nIl t'attendait...`,[{label:'→ Aller au grenier', action:next4}])}}
-  ]);
-}
-function next4(){
-  show(`<b>Le grenier.</b>\n\nPlein de poussière. Plein de cartons.\nEt au fond, <b>un vieux lecteur de cassettes.</b>\n\nTu appuies sur PLAY.\nUne chanson que tu connais par cœur commence.`,[
-    {label:'🎵 Écouter jusqu’à la fin, les yeux fermés', action:()=>souvenir('LA CHANSON', "Tu connais chaque mot.\nChaque fausse note.\nC'était la chanson qu'on écoutait en voiture, fenêtres ouvertes.\nTu ne savais pas encore que ces moments-là ne reviendraient pas.")},
-    {label:'⏹️ Éteindre avant la fin', action:()=>{coeur-=20; update(); show(`Tu éteins.\nLe silence est pire que la chanson.\n\nParce que la chanson, au moins, elle te tenait compagnie.`,[{label:'→ Descendre pour la dernière fois', action:fin}])}}
-  ]);
-}
-function fin(){
-  etape=5; update();
-  let msg = souvenirs>=4 ? `Tu as gardé <b>${souvenirs} souvenirs.</b>\n\nTu sors de la maison.\nLa pluie s'est arrêtée.\n\nTu n'as pas oublié.\nTu as juste appris à marcher avec.\n\n<b>Fin - Merci d'être venu.</b>\n\n<i>Certaines maisons ne sont plus là.\nMais les gens qu'on a aimés, eux, restent en nous.</i>` :
-  `Tu as gardé <b>${souvenirs} souvenirs.</b>\n\nTu sors de la maison.\nTu te retournes une dernière fois.\n\nTu n'as pas tout pris.\nMais ce que tu as pris... c'est déjà beaucoup.\n\n<b>Fin - Merci d'être venu.</b>\n\n<i>On ne guérit pas de la nostalgie.\nOn apprend à vivre avec, doucement.</i>`;
-  show(`🌅 <b>LA DERNIÈRE PORTE</b>\n\n${msg}`,[
-    {label:'🔁 Rejouer, pour retrouver les souvenirs manqués', action:()=>{souvenirs=0; etape=0; coeur=100; update(); next();}},
-    {label:'🕯️ Laisser la maison en paix', action:()=>show(`Merci d'avoir joué.\n\nPrends soin de toi. Et de tes souvenirs.\n\n— Fin —`,[])}
-  ]);
+function tryInteract(){
+  let s=nearestSpot(); if(!s) return;
+  if(found[s.title]){ showDialog(`<b>${s.title}</b><br><br>Tu es déjà venu ici.<br><i>Mais c’est beau de revenir.</i>`); return; }
+  found[s.title]=true; souvenirs++; document.getElementById('souvenir').textContent=`✦ Souvenirs : ${souvenirs} / 5`;
+  showDialog(s.text);
+  if(souvenirs===5){ setTimeout(()=>showDialog('<b>🌅 FIN</b><br><br>Tu as retrouvé tous tes souvenirs.<br>Tu n’as pas oublié. Tu as juste appris à marcher avec.<br><br>Merci d’avoir marché.'),800); }
 }
 
-show(`Tu es devant une maison.\n\n<b>La maison de ton enfance.</b>\n\nDemain, on la détruit.\nCe soir, c'est ta dernière visite.\n\nIl pleut. Tu as les clés dans la poche.\nTon cœur bat trop vite.\n\nTu entres ?`,[
-  {label:'🗝️ Oui, entrer une dernière fois', action:next},
-  {label:'💭 Non... rester dehors, regarder', action:()=>show(`Tu restes dehors, sous la pluie.\n\nTu regardes la fenêtre de ta chambre.\nElle est sombre.\n\n<i class="sad">Il y a des adieux qu'on n'arrive pas à faire.</i>\n\nEt c'est ok aussi.`,[{label:'🗝️ Finalement, entrer', action:next}])}
-]);
-update();
-</script>
-</body>
-</html>
+addEventListener('keydown',e=>{ keys[e.key.toLowerCase()]=true; if(e.key===' '||e.key==='Enter'){ e.preventDefault(); tryInteract(); } if(e.key==='Escape') closeDialog(); });
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+
+// Joystick téléphone
+let joyActive=false, joyDX=0, joyDY=0;
+const joy=document.getElementById('joy'), stick=document.getElementById('stick');
+joy.addEventListener('touchstart',e=>{joyActive=true; moveStick(e)}, {passive:false});
+joy.addEventListener('touchmove',e=>{e.preventDefault(); moveStick(e)}, {passive:false});
+joy.addEventListener('touchend',()=>{joyActive=false; joyDX=0; joyDY=0; stick.style.left='31px'; stick.style.top='31px'});
+function moveStick(e){ let r=joy.getBoundingClientRect(); let t=e.touches[0]; let dx=t.clientX-(r.left+55), dy=t.clientY-(r
