@@ -3,317 +3,202 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>MODESTOUSS GTA</title>
+<title>MODESTOUSS - VILLE REALISTE</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:#0a0a12;overflow:hidden;font-family:Arial;color:#fff}
 canvas{display:block}
 #hud{position:fixed;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;z-index:10}
-.pill{background:rgba(0,0,0,.8);padding:8px 10px;border-radius:20px;font-size:12px;border:1px solid #ff8c00}
+.pill{background:rgba(0,0,0,.85);padding:8px 10px;border-radius:20px;font-size:12px;border:1px solid #ff8c00}
 #mission{position:fixed;top:48px;left:8px;right:8px;background:rgba(0,0,0,.75);padding:9px;border-radius:12px;font-size:12px;z-index:10;text-align:center}
-#dialog{position:fixed;left:50%;bottom:195px;transform:translateX(-50%);width:92%;max-width:420px;background:#111;border:2px solid #ff8c00;border-radius:16px;padding:15px;display:none;z-index:30;text-align:center;line-height:1.6}
+#dialog{position:fixed;left:50%;bottom:195px;transform:translateX(-50%);width:92%;max-width:430px;background:#111;border:2px solid #ff8c00;border-radius:16px;padding:15px;display:none;z-index:30;text-align:center;line-height:1.6}
 #dialog button{margin-top:10px;width:100%;padding:12px;background:#ff8c00;border:none;border-radius:20px;font-weight:bold}
 #intro{position:fixed;inset:0;background:#0a0a12;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;z-index:50}
 #intro button{padding:16px 34px;background:#ff8c00;border:none;border-radius:30px;font-weight:bold;font-size:18px;margin-top:14px}
 #joy{position:fixed;bottom:22px;left:16px;width:135px;height:135px;background:rgba(255,255,255,.12);border:2px solid #fff;border-radius:50%;z-index:20}
-#stick{position:absolute;width:58px;height:58px;background:#ff8c00;border-radius:50%;left:38px;top:38px;display:flex;align-items:center;justify-content:center;font-size:22px}
-#btnCar{position:fixed;bottom:32px;right:16px;width:80px;height:80px;border-radius:50%;background:#ffd700;border:3px solid #fff;font-size:28px;z-index:20}
-#btnAction{position:fixed;bottom:122px;right:20px;width:62px;height:62px;border-radius:50%;background:#ff4757;border:2px solid #fff;font-size:22px;z-index:20}
-#btnNight{position:fixed;top:82px;right:8px;width:52px;height:52px;border-radius:50%;background:#111;border:2px solid #00e5ff;font-size:22px;z-index:15}
+#stick{position:absolute;width:58px;height:58px;background:#ff8c00;border-radius:50%;left:38px;top:38px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:bold;color:#000;text-align:center}
+#btnCar{position:fixed;bottom:32px;right:16px;width:80px;height:80px;border-radius:50%;background:#ffd700;border:3px solid #fff;font-size:24px;z-index:20}
+#btnAction{position:fixed;bottom:122px;right:20px;width:62px;height:62px;border-radius:50%;background:#ff4757;border:2px solid #fff;font-size:20px;z-index:20}
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas>
 <div id="hud"><div class="pill">MODESTOUSS</div><div class="pill">💰 <span id="money">0</span>$</div><div class="pill">⭐ <span id="stars">☆☆☆☆☆</span></div></div>
-<div id="mission">🎯 <b id="missionText">Vole une voiture et va au point orange !</b></div>
-<button id="btnNight" onclick="toggleNight()">🌙</button>
+<div id="mission">🎯 <b>Parle aux gens dans la ville. Vole une voiture.</b></div>
 <div id="dialog"><div id="dtext"></div><button onclick="closeDialog()">OK</button></div>
-<div id="joy"><div id="stick">🧑‍🎤</div></div>
-<button id="btnCar" onclick="enterExitCar()">🚗</button>
-<button id="btnAction" onclick="doAction()">💥</button>
+<div id="joy"><div id="stick">MARCHER</div></div>
+<button id="btnCar" onclick="enterExitCar()">VOITURE</button>
+<button id="btnAction" onclick="doAction()">ACTION</button>
 <div id="intro">
-<div style="font-size:60px">🧑‍🎤🟧🌃</div>
-<h1>MODESTOUSS GTA</h1>
-<p style="margin:12px;color:#ccc;line-height:1.6">Grande ville. Voitures. Potes. Nuit néon.<br><br>Joystick = marcher / conduire<br>Bouton 🚗 = monter en voiture<br>Bouton 💥 = action</p>
+<div style="font-size:50px">🧑‍🎤</div>
+<h1>MODESTOUSS<br><span style="color:#ff8c00">VILLE REALISTE</span></h1>
+<p style="margin:12px;color:#ccc;line-height:1.6">Cette fois les gens sont dessinés comme des vrais humains.<br>Tête, cheveux, veste, pantalon, chaussures.<br>Ils marchent dans la ville comme dans GTA.<br><br>Joystick = marcher / conduire<br>Bouton VOITURE = monter<br>Bouton ACTION = parler</p>
 <button onclick="startGame()">▶ JOUER</button>
 </div>
 <script>
-var cv = document.getElementById('cv');
-var ctx = cv.getContext('2d');
-var W = 0, H = 0;
-function resize(){ W = window.innerWidth; H = window.innerHeight; cv.width = W; cv.height = H; }
-window.addEventListener('resize', resize);
-resize();
-
-var WORLD = {w:2600, h:2000};
-var player = {x:1300, y:1000, angle:0, leg:0, moving:false, inCar:null};
-var cam = {x:0, y:0};
-var dialogOpen = false;
-var money = 0, wanted = 0, isNight = false;
-var joyDX = 0, joyDY = 0;
-
-var cars = [
-  {x:700, y:440, angle:0, color:'#ffd700', speed:0, name:'TAXI'},
-  {x:1500, y:1040, angle:0, color:'#ff4757', speed:0, name:'SPORT'},
-  {x:2400, y:440, angle:0, color:'#4a90ff', speed:0, name:'POLICE'},
-  {x:900, y:1640, angle:0, color:'#2ed573', speed:0, name:'MOTO'},
-  {x:2100, y:1640, angle:0, color:'#a55eea', speed:0, name:'SUPER CAR'}
+var cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+var W=0,H=0; function resize(){W=window.innerWidth;H=window.innerHeight;cv.width=W;cv.height=H;} window.addEventListener('resize',resize); resize();
+var WORLD={w:2600,h:2000};
+var player={x:1300,y:1000,angle:0,leg:0,moving:false,inCar:null,skin:'#c98a5a',hair:'#111',shirt:'#111',pants:'#222'};
+var cam={x:0,y:0}, dialogOpen=false, money=0, wanted=0;
+var joyDX=0, joyDY=0;
+var cars=[
+ {x:700,y:540,angle:0,color:'#ffd700',speed:0,name:'TAXI'},
+ {x:1500,y:1140,angle:0,color:'#c0392b',speed:0,name:'SPORT'},
+ {x:2100,y:540,angle:0,color:'#2980b9',speed:0,name:'SEDAN'},
+ {x:900,y:1640,angle:0,color:'#27ae60',speed:0,name:'SUV'}
 ];
-
-var coins = [];
-for(var i=0; i<25; i++){
-  coins.push({x:100 + Math.random()*2400, y:100 + Math.random()*1800, taken:false});
-}
-
-var pnjs = [
-  {x:900, y:700, emoji:'🧑‍🎤', name:'KADER', msg:'Yo Modestouss ! Tu es le boss !'},
-  {x:2000, y:1200, emoji:'👩‍🎤', name:'LINA', msg:'Ton casque VR orange est trop stylé !'},
-  {x:600, y:1400, emoji:'👦', name:'PETIT FRERE', msg:'Emmene-moi a la plage !'}
+var coins=[]; for(var i=0;i<25;i++){coins.push({x:100+Math.random()*2400,y:100+Math.random()*1800,taken:false});}
+// VRAIS GENS COMME GTA - avec nom, couleur de peau, cheveux, vetements
+var people=[
+ {x:900,y:700,angle:0,leg:0,skin:'#8d5524',hair:'#000',shirt:'#2e86de',pants:'#222',name:'KADER',msg:'Yo Modestouss ! Tu es le boss de la ville mon pote !',walk:0,dir:1},
+ {x:2000,y:1200,angle:0,leg:0,skin:'#ffdbac',hair:'#6b3a00',shirt:'#e84393',pants:'#2d3436',name:'LINA',msg:'Modestouss ! Ton casque VR orange, il est trop stylé !',walk:0,dir:1},
+ {x:600,y:1400,angle:0,leg:0,skin:'#5c3a21',hair:'#111',shirt:'#00b894',pants:'#636e72',name:'YOUSSOUF',msg:'Frerot, on va rider ce soir ? Toute la ville te connait !',walk:0,dir:1},
+ {x:1600,y:600,angle:0,leg:0,skin:'#f1c27d',hair:'#222',shirt:'#fdcb6e',pants:'#2d3436',name:'MAMADOU',msg:'Eh Modestouss, tu as vu ma nouvelle voiture ?',walk:0,dir:1},
+ {x:1100,y:1700,angle:0,leg:0,skin:'#ffdbac',hair:'#000',shirt:'#6c5ce7',pants:'#111',name:'SARA',msg:'Modestouss, fais attention, la police est partout aujourd hui !',walk:0,dir:1},
+ {x:2300,y:900,angle:0,leg:0,skin:'#8d5524',hair:'#333',shirt:'#dfe6e9',pants:'#2d3436',name:'AGENT',msg:'Modestouss, je te laisse passer... mais roule doucement !',walk:0,dir:1},
+ {x:400,y:900,angle:0,leg:0,skin:'#c98a5a',hair:'#111',shirt:'#e17055',pants:'#222',name:'PETIT FRERE',msg:'Grand frere ! Emmene-moi a la plage !',walk:0,dir:1},
+ {x:1800,y:1500,angle:0,leg:0,skin:'#ffdbac',hair:'#a0522d',shirt:'#00cec9',pants:'#111',name:'JULIE',msg:'Tu es devenu une legende ici Modestouss !',walk:0,dir:1}
 ];
-
-var police = {x:200, y:200, active:false, speed:3.5, angle:0};
-var missionTarget = {x:2300, y:700};
-var missionDone = false;
-
-function startGame(){
-  document.getElementById('intro').style.display = 'none';
-  showDialog('<b>Bienvenue MODESTOUSS !</b><br><br>1. Va vers une voiture<br>2. Appuie sur 🚗<br>3. Conduis avec le joystick<br>4. Ramasse les pieces 💰');
-}
-function showDialog(t){
-  dialogOpen = true;
-  document.getElementById('dtext').innerHTML = t;
-  document.getElementById('dialog').style.display = 'block';
-}
-function closeDialog(){
-  dialogOpen = false;
-  document.getElementById('dialog').style.display = 'none';
-}
-function toggleNight(){
-  isNight = !isNight;
-  showDialog(isNight ? '<b>MODE NUIT NEON !</b><br>La ville devient mysterieuse...' : '<b>MODE JOUR</b><br>Retour au jour !');
-}
-function nearestCar(){
-  var best = null, bd = 90;
-  for(var i=0; i<cars.length; i++){
-    var c = cars[i];
-    var d = Math.sqrt((player.x-c.x)*(player.x-c.x) + (player.y-c.y)*(player.y-c.y));
-    if(d < bd){ bd = d; best = c; }
-  }
-  return best;
-}
-function nearestPNJ(){
-  var best = null, bd = 90;
-  for(var i=0; i<pnjs.length; i++){
-    var p = pnjs[i];
-    var d = Math.sqrt((player.x-p.x)*(player.x-p.x) + (player.y-p.y)*(player.y-p.y));
-    if(d < bd){ bd = d; best = p; }
-  }
-  return best;
-}
+var police={x:200,y:200,active:false,speed:3.6,angle:0};
+var missionTarget={x:2300,y:700};
+function startGame(){document.getElementById('intro').style.display='none'; showDialog('<b>Bienvenue MODESTOUSS !</b><br><br>Les gens sont des vrais personnages maintenant.<br>Approche-toi et parle-leur avec ACTION.<br>Ils marchent dans la ville comme dans GTA.');}
+function showDialog(t){dialogOpen=true; document.getElementById('dtext').innerHTML=t; document.getElementById('dialog').style.display='block';}
+function closeDialog(){dialogOpen=false; document.getElementById('dialog').style.display='none';}
+function nearestCar(){var best=null,bd=90; for(var i=0;i<cars.length;i++){var c=cars[i]; var d=Math.sqrt((player.x-c.x)*(player.x-c.x)+(player.y-c.y)*(player.y-c.y)); if(d<bd){bd=d;best=c;}} return best;}
+function nearestPerson(){var best=null,bd=95; for(var i=0;i<people.length;i++){var p=people[i]; var d=Math.sqrt((player.x-p.x)*(player.x-p.x)+(player.y-p.y)*(player.y-p.y)); if(d<bd){bd=d;best=p;}} return best;}
 function enterExitCar(){
-  if(player.inCar){
-    player.inCar = null;
-    document.getElementById('stick').innerHTML = '🧑‍🎤';
-    player.x += 45; player.y += 25;
-    return;
-  }
-  var c = nearestCar();
-  if(!c){
-    var p = nearestPNJ();
-    if(p){ showDialog('<b>' + p.name + '</b><br>' + p.msg); return; }
-    showDialog('Pas de voiture a cote ! Approche-toi dune voiture.');
-    return;
-  }
-  player.inCar = c;
-  document.getElementById('stick').innerHTML = '🚗';
-  if(navigator.vibrate) navigator.vibrate(50);
-  showDialog('Tu as vole : ' + c.name + ' ! Conduis vers le point orange !');
+ if(player.inCar){player.inCar=null; document.getElementById('stick').innerHTML='MARCHER'; player.x+=45; player.y+=25; return;}
+ var c=nearestCar(); if(!c){ var p=nearestPerson(); if(p){showDialog('<b>'+p.name+'</b><br>'+p.msg);} else {showDialog('Pas de voiture a cote !');} return;}
+ player.inCar=c; document.getElementById('stick').innerHTML='CONDUIRE'; showDialog('Tu as pris : '+c.name+' ! Conduis !');
 }
 function doAction(){
-  if(player.inCar){
-    showDialog('BIP BIP ! MODESTOUSS PASSE !');
-  } else {
-    showDialog('Salto VR de MODESTOUSS ! Style !');
-  }
+ var p=nearestPerson(); if(p && !player.inCar){ showDialog('<b>'+p.name+' :</b><br>'+p.msg); return; }
+ if(player.inCar){ showDialog('BIP BIP ! MODESTOUSS PASSE !'); } else { showDialog('Modestouss fait un signe de la main aux gens !'); }
 }
+var joy=document.getElementById('joy'), stick=document.getElementById('stick');
+function handleJoy(e){e.preventDefault(); var t=e.touches[0]; var r=joy.getBoundingClientRect(); var cx=r.left+r.width/2, cy=r.top+r.height/2; var dx=t.clientX-cx, dy=t.clientY-cy; var len=Math.sqrt(dx*dx+dy*dy); var max=42; if(len>max){dx=dx/len*max; dy=dy/len*max;} stick.style.left=(38+dx)+'px'; stick.style.top=(38+dy)+'px'; joyDX=dx/max; joyDY=dy/max;}
+joy.addEventListener('touchstart',handleJoy,{passive:false}); joy.addEventListener('touchmove',handleJoy,{passive:false}); joy.addEventListener('touchend',function(){joyDX=0;joyDY=0; stick.style.left='38px'; stick.style.top='38px';});
 
-var joy = document.getElementById('joy');
-var stick = document.getElementById('stick');
-function handleJoy(e){
-  e.preventDefault();
-  var t = e.touches[0];
-  var r = joy.getBoundingClientRect();
-  var cx = r.left + r.width/2;
-  var cy = r.top + r.height/2;
-  var dx = t.clientX - cx;
-  var dy = t.clientY - cy;
-  var len = Math.sqrt(dx*dx + dy*dy);
-  var max = 42;
-  if(len > max){ dx = dx/len*max; dy = dy/len*max; }
-  stick.style.left = (38+dx) + 'px';
-  stick.style.top = (38+dy) + 'px';
-  joyDX = dx/max; joyDY = dy/max;
-}
-joy.addEventListener('touchstart', handleJoy, {passive:false});
-joy.addEventListener('touchmove', handleJoy, {passive:false});
-joy.addEventListener('touchend', function(){ joyDX=0; joyDY=0; stick.style.left='38px'; stick.style.top='38px'; });
-
-function update(){
-  if(dialogOpen) return;
-  var dx = joyDX, dy = joyDY;
-  if(player.inCar){
-    var car = player.inCar;
-    if(Math.abs(dy) > 0.2) car.speed += -dy * 0.35;
-    if(Math.abs(dx) > 0.2) car.angle += dx * 0.06;
-    car.speed = car.speed * 0.97;
-    if(car.speed > 8) car.speed = 8;
-    if(car.speed < -3) car.speed = -3;
-    car.x += Math.cos(car.angle) * car.speed;
-    car.y += Math.sin(car.angle) * car.speed;
-    if(car.x < 30) car.x = 30;
-    if(car.x > WORLD.w-30) car.x = WORLD.w-30;
-    if(car.y < 30) car.y = 30;
-    if(car.y > WORLD.h-30) car.y = WORLD.h-30;
-    player.x = car.x; player.y = car.y;
-    if(Math.abs(car.speed) > 5 && wanted < 2 && Math.random() < 0.01){
-      wanted++;
-      document.getElementById('stars').innerHTML = '★'.repeat(wanted) + '☆'.repeat(5-wanted);
-      police.active = true;
-    }
-  } else {
-    var len = Math.sqrt(dx*dx + dy*dy);
-    player.moving = len > 0.15;
-    if(player.moving){
-      dx = dx/len; dy = dy/len;
-      player.x += dx*4.5; player.y += dy*4.5;
-      player.leg += 0.4;
-      player.angle = Math.atan2(dy, dx);
-    }
-    if(player.x < 30) player.x = 30;
-    if(player.x > WORLD.w-30) player.x = WORLD.w-30;
-    if(player.y < 30) player.y = 30;
-    if(player.y > WORLD.h-30) player.y = WORLD.h-30;
-  }
-  for(var i=0; i<coins.length; i++){
-    var c = coins[i];
-    if(!c.taken){
-      var d2 = Math.sqrt((player.x-c.x)*(player.x-c.x) + (player.y-c.y)*(player.y-c.y));
-      if(d2 < 48){ c.taken = true; money += 50; document.getElementById('money').innerHTML = money; }
-    }
-  }
-  var dm = Math.sqrt((player.x-missionTarget.x)*(player.x-missionTarget.x) + (player.y-missionTarget.y)*(player.y-missionTarget.y));
-  if(dm < 75 && !missionDone){
-    missionDone = true;
-    money += 250;
-    document.getElementById('money').innerHTML = money;
-    document.getElementById('missionText').innerHTML = 'Mission reussie ! Continue a explorer !';
-    showDialog('Mission reussie ! +250$ Bravo Modestouss !');
-  }
-  if(police.active){
-    var a = Math.atan2(player.y-police.y, player.x-police.x);
-    police.x += Math.cos(a)*police.speed;
-    police.y += Math.sin(a)*police.speed;
-    police.angle = a;
-    var dp = Math.sqrt((player.x-police.x)*(player.x-police.x) + (player.y-police.y)*(player.y-police.y));
-    if(dp < 45){
-      money = Math.max(0, money-50);
-      document.getElementById('money').innerHTML = money;
-      police.x = 200; police.y = 200;
-      wanted = 0;
-      document.getElementById('stars').innerHTML = '☆☆☆☆☆';
-      police.active = false;
-      showDialog('Police t a attrapé pour rigoler ! -50$');
-    }
-  }
-  cam.x = player.x - W/2;
-  cam.y = player.y - H/2;
-  if(cam.x < 0) cam.x = 0;
-  if(cam.y < 0) cam.y = 0;
-  if(cam.x > WORLD.w-W) cam.x = WORLD.w-W;
-  if(cam.y > WORLD.h-H) cam.y = WORLD.h-H;
-}
-
-function draw(){
-  if(isNight){ ctx.fillStyle = '#050510'; } else { ctx.fillStyle = '#1a2a1a'; }
-  ctx.fillRect(0,0,W,H);
-  ctx.save();
-  ctx.translate(-cam.x, -cam.y);
-  ctx.fillStyle = '#333';
-  ctx.fillRect(0,0,WORLD.w,WORLD.h);
-  // routes
-  ctx.fillStyle = '#1a1a1a';
-  ctx.fillRect(0,500,WORLD.w,110);
-  ctx.fillRect(0,1100,WORLD.w,110);
-  ctx.fillRect(0,1600,WORLD.w,110);
-  ctx.fillRect(600,0,110,WORLD.h);
-  ctx.fillRect(1300,0,110,WORLD.h);
-  ctx.fillRect(2000,0,110,WORLD.h);
-  // maisons simples
-  ctx.fillStyle = '#555';
-  for(var bx=100; bx<2500; bx+=300){
-    for(var by=100; by<1900; by+=300){
-      ctx.fillRect(bx, by, 120, 90);
-    }
-  }
-  // point mission
-  var pulse = 1 + Math.sin(Date.now()/250)*0.2;
-  ctx.fillStyle = '#ff8c00';
-  ctx.beginPath(); ctx.arc(missionTarget.x, missionTarget.y, 18*pulse, 0, 7); ctx.fill();
-  ctx.fillStyle = '#fff';
-  ctx.font = 'bold 14px Arial';
-  ctx.textAlign = 'center';
-  ctx.fillText('MISSION', missionTarget.x, missionTarget.y-30);
-  // pieces
-  for(var i=0; i<coins.length; i++){
-    var c = coins[i];
-    if(!c.taken){ ctx.font='26px Arial'; ctx.fillText('💰', c.x, c.y); }
-  }
-  // PNJ
-  for(var i=0; i<pnjs.length; i++){
-    var p = pnjs[i];
-    ctx.font='32px Arial'; ctx.fillText(p.emoji, p.x, p.y);
-    ctx.fillStyle='#fff'; ctx.font='bold 12px Arial'; ctx.fillText(p.name, p.x, p.y-28);
-  }
-  // voitures
-  for(var i=0; i<cars.length; i++){
-    var car = cars[i];
-    ctx.save(); ctx.translate(car.x, car.y); ctx.rotate(car.angle);
-    ctx.fillStyle = car.color; ctx.fillRect(-30,-15,60,30);
-    ctx.fillStyle = '#111'; ctx.fillRect(-12,-15,22,30);
-    ctx.restore();
-    ctx.fillStyle = '#fff'; ctx.font='bold 12px Arial'; ctx.textAlign='center'; ctx.fillText(car.name, car.x, car.y-35);
-  }
-  // police
-  if(police.active){
-    ctx.save(); ctx.translate(police.x, police.y); ctx.rotate(police.angle);
-    ctx.fillStyle = '#fff'; ctx.fillRect(-30,-15,60,30);
-    ctx.restore();
-    ctx.font='22px Arial'; ctx.fillText('🚨', police.x, police.y);
-  }
-  // MODESTOUSS
-  var px = player.x, py = player.y;
-  if(!player.inCar){
-    var swing = player.moving ? Math.sin(player.leg)*7 : 0;
-    var bob = player.moving ? Math.abs(Math.sin(player.leg))*2 : 0;
-    ctx.save(); ctx.translate(px, py); ctx.rotate(player.angle + Math.PI/2);
-    ctx.strokeStyle = '#111'; ctx.lineWidth = 6;
-    ctx.beginPath(); ctx.moveTo(-6,8); ctx.lineTo(-6+swing,24); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(6,8); ctx.lineTo(6-swing,24); ctx.stroke();
-    ctx.fillStyle = '#111'; ctx.fillRect(-14,-12-bob,28,24);
-    ctx.fillStyle = '#ff8c00'; ctx.fillRect(-14,-12-bob,28,4);
-    ctx.fillStyle = '#c98a5a'; ctx.beginPath(); ctx.arc(0,-26-bob,13,0,7); ctx.fill();
-    ctx.fillStyle = '#ff8c00'; ctx.fillRect(-15,-32-bob,30,12);
-    ctx.fillStyle = '#111'; ctx.fillRect(-13,-30-bob,26,8);
-    ctx.fillStyle = '#00e5ff'; ctx.fillRect(-10,-29-bob,8,5); ctx.fillRect(2,-29-bob,8,5);
-    ctx.restore();
-    ctx.fillStyle = '#ff8c00'; ctx.font='bold 13px Arial'; ctx.textAlign='center'; ctx.fillText('MODESTOUSS', px, py-48);
-    var near = nearestCar();
-    if(near){ ctx.fillStyle='#ffd700'; ctx.font='bold 14px Arial'; ctx.fillText('APPUIE SUR BOUTON VOITURE', px, py-65); }
+function drawPerson(p, isPlayer){
+  var x=p.x, y=p.y;
+  var swing = p.moving ? Math.sin(p.leg)*7 : Math.sin(p.walk)*3;
+  var bob = p.moving ? Math.abs(Math.sin(p.leg))*1.5 : 0;
+  ctx.save(); ctx.translate(x,y); ctx.rotate(p.angle + Math.PI/2);
+  // OMBRE REALISTE
+  ctx.fillStyle='rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(0,26,20,7,0,0,7); ctx.fill();
+  // JAMBES - pantalon + chaussures
+  ctx.strokeStyle=p.pants; ctx.lineWidth=7; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(-6,6); ctx.lineTo(-6+swing,26); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(6,6); ctx.lineTo(6-swing,26); ctx.stroke();
+  // CHAUSSURES
+  ctx.fillStyle='#111'; ctx.fillRect(-10+swing,24,9,5); ctx.fillRect(2-swing,24,9,5);
+  // CORPS - veste / t-shirt avec details
+  ctx.fillStyle=p.shirt; ctx.fillRect(-15,-14-bob,30,28);
+  ctx.fillStyle='rgba(255,255,255,.15)'; ctx.fillRect(-15,-14-bob,30,3);
+  // COLLIER / POCHE
+  ctx.fillStyle='#fff'; ctx.fillRect(-2,-10-bob,4,2);
+  // BRAS avec mains
+  ctx.strokeStyle=p.shirt; ctx.lineWidth=6;
+  ctx.beginPath(); ctx.moveTo(-15,-8); ctx.lineTo(-18-swing,10); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(15,-8); ctx.lineTo(18+swing,10); ctx.stroke();
+  ctx.fillStyle=p.skin; ctx.beginPath(); ctx.arc(-18-swing,12,3.5,0,7); ctx.fill(); ctx.beginPath(); ctx.arc(18+swing,12,3.5,0,7); ctx.fill();
+  // COU
+  ctx.fillStyle=p.skin; ctx.fillRect(-4,-18-bob,8,5);
+  // TETE - peau
+  ctx.fillStyle=p.skin; ctx.beginPath(); ctx.arc(0,-28-bob,13,0,7); ctx.fill();
+  // CHEVEUX realistes
+  ctx.fillStyle=p.hair; ctx.beginPath(); ctx.arc(0,-31-bob,13,Math.PI,Math.PI*1.95); ctx.fill();
+  ctx.fillRect(-13,-32-bob,26,4);
+  // OREILLES
+  ctx.fillStyle=p.skin; ctx.beginPath(); ctx.arc(-13,-28-bob,3,0,7); ctx.fill(); ctx.beginPath(); ctx.arc(13,-28-bob,3,0,7); ctx.fill();
+  // YEUX + SOURCILS + BOUCHE
+  ctx.fillStyle='#111'; ctx.fillRect(-5,-29-bob,2.5,2.5); ctx.fillRect(3,-29-bob,2.5,2.5);
+  ctx.fillRect(-6,-33-bob,5,1.5); ctx.fillRect(1,-33-bob,5,1.5);
+  ctx.strokeStyle='#333'; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(0,-24-bob,3.5,0.3,2.8); ctx.stroke();
+  // SI C EST MODESTOUSS -> CASQUE VR ORANGE
+  if(isPlayer){
+    ctx.fillStyle='#ff8c00'; ctx.fillRect(-16,-36-bob,32,11);
+    ctx.fillStyle='#111'; ctx.fillRect(-14,-34-bob,28,7);
+    ctx.fillStyle='#00e5ff'; ctx.fillRect(-10,-33-bob,8,4); ctx.fillRect(2,-33-bob,8,4);
   }
   ctx.restore();
+  // NOM
+  ctx.fillStyle = isPlayer ? '#ff8c00' : '#fff';
+  ctx.font='bold 12px Arial'; ctx.textAlign='center';
+  ctx.fillText(isPlayer ? 'MODESTOUSS' : p.name, x, y-52);
 }
-function loop(){ update(); draw(); requestAnimationFrame(loop); }
-loop();
+
+function update(){
+ if(dialogOpen) return;
+ var dx=joyDX, dy=joyDY;
+ if(player.inCar){
+   var car=player.inCar;
+   if(Math.abs(dy)>0.2) car.speed += -dy*0.35;
+   if(Math.abs(dx)>0.2) car.angle += dx*0.06;
+   car.speed*=0.97; if(car.speed>8) car.speed=8; if(car.speed<-3) car.speed=-3;
+   car.x+=Math.cos(car.angle)*car.speed; car.y+=Math.sin(car.angle)*car.speed;
+   if(car.x<30)car.x=30; if(car.x>WORLD.w-30)car.x=WORLD.w-30; if(car.y<30)car.y=30; if(car.y>WORLD.h-30)car.y=WORLD.h-30;
+   player.x=car.x; player.y=car.y;
+   if(Math.abs(car.speed)>5 && wanted<2 && Math.random()<0.01){wanted++; document.getElementById('stars').innerHTML='★'.repeat(wanted)+'☆'.repeat(5-wanted); police.active=true;}
+ } else {
+   var len=Math.sqrt(dx*dx+dy*dy); player.moving=len>0.15;
+   if(player.moving){dx/=len; dy/=len; player.x+=dx*4.5; player.y+=dy*4.5; player.leg+=0.4; player.angle=Math.atan2(dy,dx);}
+   if(player.x<30)player.x=30; if(player.x>WORLD.w-30)player.x=WORLD.w-30; if(player.y<30)player.y=30; if(player.y>WORLD.h-30)player.y=WORLD.h-30;
+ }
+ // LES GENS MARCHENT TOUT SEULS COMME DANS GTA
+ for(var i=0;i<people.length;i++){
+   var p=people[i];
+   p.walk+=0.03;
+   p.x+=Math.cos(p.angle)*0.6; p.y+=Math.sin(p.angle)*0.6;
+   if(Math.random()<0.005) p.angle=Math.random()*Math.PI*2;
+   if(p.x<50||p.x>WORLD.w-50) p.angle+=Math.PI;
+   if(p.y<50||p.y>WORLD.h-50) p.angle+=Math.PI;
+   p.moving=true; p.leg=p.walk*2;
+ }
+ for(var i=0;i<coins.length;i++){var c=coins[i]; if(!c.taken){var d=Math.sqrt((player.x-c.x)*(player.x-c.x)+(player.y-c.y)*(player.y-c.y)); if(d<48){c.taken=true; money+=50; document.getElementById('money').innerHTML=money;}}}
+ if(police.active){
+   var a=Math.atan2(player.y-police.y,player.x-police.x); police.x+=Math.cos(a)*police.speed; police.y+=Math.sin(a)*police.speed; police.angle=a;
+   var dp=Math.sqrt((player.x-police.x)*(player.x-police.x)+(player.y-police.y)*(player.y-police.y));
+   if(dp<45){money=Math.max(0,money-50); document.getElementById('money').innerHTML=money; police.x=200; police.y=200; wanted=0; document.getElementById('stars').innerHTML='☆☆☆☆☆'; police.active=false; showDialog('Police t a attrapé pour rigoler ! -50$');}
+ }
+ cam.x=player.x-W/2; cam.y=player.y-H/2;
+ if(cam.x<0)cam.x=0; if(cam.y<0)cam.y=0; if(cam.x>WORLD.w-W)cam.x=WORLD.w-W; if(cam.y>WORLD.h-H)cam.y=WORLD.h-H;
+}
+function draw(){
+ ctx.fillStyle='#2a2a2a'; ctx.fillRect(0,0,W,H);
+ ctx.save(); ctx.translate(-cam.x,-cam.y);
+ ctx.fillStyle='#3a3a3a'; ctx.fillRect(0,0,WORLD.w,WORLD.h);
+ // routes + trottoirs realistes
+ ctx.fillStyle='#1a1a1a'; ctx.fillRect(0,500,WORLD.w,110); ctx.fillRect(0,1100,WORLD.w,110); ctx.fillRect(0,1600,WORLD.w,110); ctx.fillRect(600,0,110,WORLD.h); ctx.fillRect(1300,0,110,WORLD.h); ctx.fillRect(2000,0,110,WORLD.h);
+ ctx.fillStyle='#777'; ctx.fillRect(0,500,WORLD.w,8); ctx.fillRect(0,1600,WORLD.w,8);
+ // batiments avec fenetres
+ for(var bx=100;bx<2500;bx+=280){for(var by=100;by<1900;by+=280){ ctx.fillStyle='#4a4a4a'; ctx.fillRect(bx,by,140,100); ctx.fillStyle='#9fd8ff'; ctx.fillRect(bx+12,by+12,22,18); ctx.fillRect(bx+45,by+12,22,18); ctx.fillRect(bx+78,by+12,22,18); ctx.fillRect(bx+12,by+45,22,18); ctx.fillRect(bx+45,by+45,22,18); }}
+ // arbres
+ for(var i=0;i<40;i++){var tx=150+i*60; ctx.fillStyle='#1a4a1a'; ctx.beginPath(); ctx.arc(tx,120,22,0,7); ctx.fill();}
+ // mission
+ var pulse=1+Math.sin(Date.now()/250)*0.2; ctx.fillStyle='#ff8c00'; ctx.beginPath(); ctx.arc(missionTarget.x,missionTarget.y,18*pulse,0,7); ctx.fill();
+ // pieces
+ for(var i=0;i<coins.length;i++){var c=coins[i]; if(!c.taken){ctx.font='26px Arial'; ctx.fillText('💰',c.x,c.y);}}
+ // voitures - plus detaillees
+ for(var i=0;i<cars.length;i++){var car=cars[i]; ctx.save(); ctx.translate(car.x,car.y); ctx.rotate(car.angle);
+  ctx.fillStyle='rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(0,2,34,18,0,0,7); ctx.fill();
+  ctx.fillStyle=car.color; ctx.fillRect(-32,-16,64,32);
+  ctx.fillStyle='#111'; ctx.fillRect(-14,-16,26,32);
+  ctx.fillStyle='#aee2ff'; ctx.fillRect(-10,-16,18,32);
+  ctx.fillStyle='#111'; ctx.fillRect(-24,-20,10,6); ctx.fillRect(-24,14,10,6); ctx.fillRect(14,-20,10,6); ctx.fillRect(14,14,10,6);
+  ctx.fillStyle='#fff'; ctx.fillRect(-32,-12,4,4); ctx.fillRect(-32,8,4,4);
+  ctx.restore(); ctx.fillStyle='#fff'; ctx.font='bold 12px Arial'; ctx.textAlign='center'; ctx.fillText(car.name,car.x,car.y-38);
+ }
+ if(police.active){ctx.save(); ctx.translate(police.x,police.y); ctx.rotate(police.angle); ctx.fillStyle='#fff'; ctx.fillRect(-32,-16,64,32); ctx.restore();}
+ // LES GENS
+ for(var i=0;i<people.length;i++){drawPerson(people[i], false);}
+ // MODESTOUSS
+ drawPerson(player, true);
+ var near=nearestCar(); if(near && !player.inCar){ctx.fillStyle='#ffd700'; ctx.font='bold 13px Arial'; ctx.textAlign='center'; ctx.fillText('APPUIE SUR VOITURE',player.x,player.y-68);}
+ ctx.restore();
+}
+function loop(){update(); draw(); requestAnimationFrame(loop);} loop();
 </script>
 </body>
 </html>
